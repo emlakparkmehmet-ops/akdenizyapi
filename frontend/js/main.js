@@ -2,7 +2,7 @@ const API = '/api';
 
 // Shared public-page measurement; the module waits for the visitor's consent.
 const measurementScript = document.createElement('script');
-measurementScript.src = '/js/measurement.js?v=20261104';
+measurementScript.src = '/js/measurement.js?v=20261130';
 measurementScript.async = true;
 document.head.appendChild(measurementScript);
 

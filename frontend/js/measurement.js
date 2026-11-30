@@ -110,6 +110,16 @@
     } catch (_) {}
   }
 
+  function canEmitLead(leadType) {
+    const now = Date.now();
+    window.__akdenizLastLead = window.__akdenizLastLead || {};
+    if (window.__akdenizLastLead[leadType] && (now - window.__akdenizLastLead[leadType]) < 1500) {
+      return false;
+    }
+    window.__akdenizLastLead[leadType] = now;
+    return true;
+  }
+
   function track(name, params) {
     if (!allowed) return false;
     try {
@@ -121,7 +131,10 @@
   }
 
   window.AkdenizAnalytics = Object.freeze({
-    trackLead: function () { return track('generate_lead', { lead_source: 'contact_form' }); }
+    trackLead: function () {
+      if (!canEmitLead('contact_form')) return false;
+      return track('generate_lead', { lead_source: 'contact_form', value: 500, currency: 'TRY' });
+    }
   });
 
   document.addEventListener('click', function (event) {
@@ -130,16 +143,18 @@
     if (!link) return;
     const href = link.getAttribute('href') || '';
     if (/^tel:/i.test(href)) {
+      if (!canEmitLead('phone_click')) return;
       track('phone_click', { contact_method: 'phone' });
-      track('generate_lead', { lead_source: 'phone_click', contact_method: 'phone' });
+      track('generate_lead', { lead_source: 'phone_click', contact_method: 'phone', value: 400, currency: 'TRY' });
       recordServerClick('phone_click', href);
       return;
     }
     try {
       const url = new URL(href, window.location.href);
       if (['wa.me', 'api.whatsapp.com', 'web.whatsapp.com', 'www.whatsapp.com', 'whatsapp.com'].includes(url.hostname)) {
+        if (!canEmitLead('whatsapp_click')) return;
         track('whatsapp_click', { contact_method: 'whatsapp' });
-        track('generate_lead', { lead_source: 'whatsapp_click', contact_method: 'whatsapp' });
+        track('generate_lead', { lead_source: 'whatsapp_click', contact_method: 'whatsapp', value: 300, currency: 'TRY' });
         recordServerClick('whatsapp_click', href);
       }
     } catch (_) {}

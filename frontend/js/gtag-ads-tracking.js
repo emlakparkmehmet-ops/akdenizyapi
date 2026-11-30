@@ -19,17 +19,33 @@
   function gtag() { window.dataLayer.push(arguments); }
   window.gtag = window.gtag || gtag;
 
+  function canEmitLeadFallback(type) {
+    // measurement.js (window.AkdenizAnalytics) zaten GA4'e tekil generate_lead gönderir; çift sayımı önle.
+    if (window.AkdenizAnalytics && (type === 'whatsapp_click' || type === 'phone_click' || type === 'contact_form')) {
+      return false;
+    }
+    const now = Date.now();
+    window.__akdenizLastLead = window.__akdenizLastLead || {};
+    if (window.__akdenizLastLead[type] && (now - window.__akdenizLastLead[type]) < 1500) {
+      return false;
+    }
+    window.__akdenizLastLead[type] = now;
+    return true;
+  }
+
   function fireAdsConversion(type, valueTL) {
     const val = Number(valueTL) || 250.0;
     if (typeof window.gtag === 'function' && !ADS_CONVERSION_ID.includes('XXXX')) {
-      // GA4 / Google Ads birincil hedefi: generate_lead
-      window.gtag('event', 'generate_lead', {
-        event_category: 'lead',
-        event_label: type,
-        value: val,
-        currency: 'TRY',
-        page_path: window.location.pathname
-      });
+      // Yalnızca measurement.js aktif değilse veya özel calculator_lead için tekil generate_lead gönder
+      if (canEmitLeadFallback(type)) {
+        window.gtag('event', 'generate_lead', {
+          event_category: 'lead',
+          event_label: type,
+          value: val,
+          currency: 'TRY',
+          page_path: window.location.pathname
+        });
+      }
 
       const label = LABELS[type];
       if (label && !label.endsWith('_LABEL')) {
